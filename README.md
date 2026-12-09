@@ -1,44 +1,66 @@
-# Educ'k | Educator AI recruitment assessment
+# Educ'k
 
-One fictional fractions request produces a classroom activity for a teacher, a grade-level pilot for a principal, and a rollout review for a superintendent. The Python CLI runs offline with fixed sample responses. It requires Python 3.10 or later.
+*Education powered by knowledge*
+
+An educator-planning demo for an EdTech technical assessment. Ask one fictional question and see what a teacher, principal, and superintendent would each need to decide.
 
 **Loom walkthrough:** Recording pending.
 
 ## Try the prototype
 
-On Windows, double-click [Run Educator AI.cmd](Run%20Educator%20AI.cmd) or run `python app.py` from the project folder. On macOS and Linux, run `python3 app.py`.
+You’ll need **Python 3.10 or newer**. The demo runs offline in **Practice mode** with fixed sample answers.
 
-| Enter in the app | What happens |
+1. **Open Educ'k.** On Windows, double-click [Run Educator AI.cmd](Run%20Educator%20AI.cmd) or run `python app.py` from the project folder. On macOS or Linux, run `python3 app.py`.
+2. **Try the fractions lesson.** In the app, enter `teacher`, then `1`. Press Enter after each.
+3. **Compare the roles.** Type `/compare` to see the same request from three perspectives.
+
+| Role | What the sample plan helps you do |
 | --- | --- |
-| `teacher` | Select the classroom perspective. |
-| `1` | Run the fractions lesson example. |
-| `/compare` | See the same request in three separate plan boxes, one per role. |
-| `/status` | See a status card with the result, provider, attempts, and request ID. |
-| `/history` | List recent requests in this session. Enter `/history 1` to reopen the first result shown. |
+| Teacher | Teach equivalent fractions and check what students learned. |
+| Principal | Run a grade-level pilot and review results across classrooms. |
+| Superintendent | Review curriculum fit and resources before expanding the pilot. |
+
+### While you’re in the app
+
+| Type | What happens |
+| --- | --- |
+| Your own fictional question | Get a sample plan for your current role. |
+| `/role` | Switch perspectives and try another request. |
+| `/history` | List recent requests. Use `/history 1` to reopen the first result listed. |
+| `/status` | See whether the latest request succeeded, how many attempts it took, and its reference ID. |
+| `/help` | See the full command guide. |
 | `/quit` | End the session. |
 
-To change perspective, type `principal`, `superintendent`, or `/role`. Use `/help` for grouped command cards, `/about` for the prototype overview, or `python app.py --help` for command-line options.
-After resizing your terminal, type `/clear` to redraw the welcome screen at the new width.
+Try `1` twice as the same role to see **[CACHED]** on the repeat. Educ'k reuses the answer from this session with zero provider calls. Recent requests, answers, and cached results stay in memory until you quit.
 
-In Practice mode, enter `1` twice with the same role to see **[CACHED]** and **0 provider calls** on the second request. The cache keeps up to 20 role-specific answers in memory. History keeps the last 20 requests and their results in memory and can reopen an answer without running it again. Both end when you quit. Simulated failures and live providers bypass the cache.
+## See a failure and a recovery
 
-In a terminal window, a fresh Practice mode answer shows Smart Duck's animated status for about a second. Repeated requests show the cached answer immediately.
-
-## Verify error handling
-
-From the project folder, run these commands. Use `python3` on macOS/Linux.
+After leaving the app, run these commands from the project folder. Use `python3` on macOS or Linux.
 
 ```sh
 python app.py --role teacher --request "Plan a fictional fractions lesson" --simulate timeout
 python app.py --role teacher --request "Plan a fictional fractions lesson" --simulate rate-limit-once
-python -m unittest discover -s tests -v
 ```
 
-The timeout shows **[FAILED]** with a request ID after one attempt. The temporary rate limit shows **[RECOVERED]** on attempt two. A first-attempt result shows **[SUCCESS]**. Request metadata is written to the Git-ignored `.logs/events.jsonl` file without request or response text. Exit codes are `0` for success or recovery, `1` for a request failure, `2` for invalid input, and `130` for cancellation.
+| Scenario | What to look for |
+| --- | --- |
+| Timeout | **[FAILED]** with a request ID and one attempt. |
+| Temporary rate limit | **[RECOVERED]** on the second attempt. |
 
-### Optional Typer help
+Both are offline simulations. The local log records request IDs, timings, and outcomes. It excludes the text of requests and answers.
 
-The offline demo works with Python alone. To add Typer's grouped option help and argument errors on Windows, run:
+## Review the assessment
+
+- [Written answers](ANSWERS.md) covering all six sections.
+- [Architecture diagram](docs/diagram.png) for the proposed production flow.
+- [Offline test suite](tests/test_app.py) and [verification results](docs/verification.txt).
+
+<details>
+<summary>Developer setup and optional Typer help</summary>
+
+Run the offline tests with `python -m unittest discover -s tests -v`. Use `python3` on macOS or Linux.
+
+On Windows, run these commands to enable Typer's grouped help.
 
 ```powershell
 python -m venv .venv
@@ -46,13 +68,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe app.py --help
 ```
 
-The Windows launcher uses the project virtual environment when present. On macOS/Linux, use `python3 -m venv .venv` and `.venv/bin/python`. Both entry paths use the same request handler and JSON output. [Typer CLI help](https://typer.tiangolo.com/tutorial/commands/help/).
+The Windows launcher uses the project virtual environment when present. On macOS or Linux, use `python3 -m venv .venv` and `.venv/bin/python` for the install and run commands.
 
-## Review the submission
+Use `--json` for one-off requests from scripts. Exit codes are `0` for success or recovery, `1` for a request failure, `2` for invalid input, and `130` for cancellation. The Git-ignored metadata log is at `.logs/events.jsonl`. Type `/clear` in the app to redraw the welcome screen after resizing.
 
-- [Written answers for all six sections](ANSWERS.md)
-- [Proposed architecture diagram](docs/diagram.png)
-- [Offline verification results](docs/verification.txt)
-- [Offline test suite](tests/test_app.py)
+Optional OpenAI and Anthropic adapters use environment variables and were tested with offline fixtures. [Placeholder configuration](.env.example) · [Adapter details](ANSWERS.md#2-ai-integration-prototype).
 
-Practice mode needs no credentials. The optional OpenAI and Anthropic adapters use environment variables and have offline fixture coverage. [Placeholder configuration](.env.example) · [CLI and adapter details](ANSWERS.md#2-ai-integration-prototype).
+</details>
