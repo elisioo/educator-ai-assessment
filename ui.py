@@ -21,6 +21,8 @@ MASCOT_NAME = "Smart Duck"
 TAGLINE = "Education powered by knowledge"
 VERSION = "1.2.0"
 THINKING_PREVIEW_SECONDS = 1.1
+DUCK_SECONDS = 3.2          # how long the welcome duck swims before the menu appears
+DUCK_FRAME_SECONDS = 0.2
 ENABLED = False      # colour on stdout
 ERR_ENABLED = False  # colour on stderr
 READLINE = False     # GNU readline/libedit active: prompt colour codes must be wrapped
@@ -76,6 +78,8 @@ EXAMPLES = (
     "Plan a message to families about reading week",
     "Plan a staff workshop on giving feedback",
     "Decide how to spend a small classroom budget",
+    "Create a quiz on the water cycle with answers",
+    "Help my class settle down after lunch",
 )
 
 COMMANDS = (
@@ -221,16 +225,38 @@ def terminal_glyphs(fancy: str, fallback: str) -> str:
     return fallback
 
 
-def banner_art(width: int) -> list[str]:
+def duck_frame(step: int, room: int = 1000) -> tuple[tuple[str, str], ...]:
+    """One frame of the swimming duck. Step 0 is the resting pose used in the static banner.
+
+    `room` is how many columns the duck may use, so the "quack!" never wraps the line.
+    """
+    rows = [row for row, _ in DUCK_ART]
+    if step % 2:  # ducklings waddle one column right, and the water ripples
+        for i in (5, 6, 7):
+            rows[i] = " " + rows[i][:12] + rows[i][13:]
+        rows[7] = rows[7][:13] + rows[7][14:] + " "
+    if step % 6 == 5:  # blink
+        rows[2] = rows[2].replace("o", "-")
+    if step % 8 in (3, 4) and len(rows[2]) + 8 < room:  # quack
+        rows[2] += "  quack!"
+    return tuple((row, color) for row, (_, color) in zip(rows, DUCK_ART))
+
+
+def _side_by_side_width() -> int:
+    return max(len(row) for row, _ in LOGO) + 8
+
+
+def banner_art(width: int, step: int = 0) -> list[str]:
     glyphs = str.maketrans("#.", terminal_glyphs("█░", "#."))
     logo_width = max(len(row) for row, _ in LOGO)
     duck_width = max(len(row) for row, _ in DUCK_ART)
-    side_by_side = logo_width + 8
+    side_by_side = _side_by_side_width()
     if width >= side_by_side + duck_width:
         return [
             column(left.translate(glyphs), side_by_side, brand_color, "bold")
             + paint(duck.translate(glyphs), duck_color)
-            for (left, brand_color), (duck, duck_color) in zip(LOGO, DUCK_ART, strict=True)
+            for (left, brand_color), (duck, duck_color) in zip(LOGO, duck_frame(step, width - side_by_side),
+                                                               strict=True)
         ]
 
     rows = []
@@ -277,6 +303,41 @@ def banner(provider: str) -> str:
     return "\n".join(lines)
 
 
+def show_banner(provider: str, seconds: float = DUCK_SECONDS) -> None:
+    """Print the welcome banner, then let the duck swim in place for a few seconds.
+
+    The animation only redraws the art rows, then leaves the duck in its resting pose.
+    It is skipped without colour, outside a real terminal, or when the banner would not
+    fit on screen (the rows to redraw would have scrolled away).
+    """
+    text = banner(provider)
+    print(text)
+    width = terminal_width()
+    art = banner_art(width)
+    rows = text.split("\n")
+    height = shutil.get_terminal_size(fallback=(80, 24)).lines
+    if (not (ENABLED and _stream_is_tty(sys.stdout)) or seconds <= 0 or not art
+            or art[0] not in rows or len(rows) + 1 >= height
+            or width < _side_by_side_width() + max(len(row) for row, _ in DUCK_ART)):
+        return
+    up = len(rows) - rows.index(art[0])  # from the line below the banner to the first art row
+    down = up - len(art) + 1
+
+    def draw(step: int) -> None:
+        frame = "\n".join(row + "\033[K" for row in banner_art(width, step))
+        sys.stdout.write(f"\033[{up}A\r{frame}\033[{down}B\r")
+        sys.stdout.flush()
+
+    try:
+        for step in range(1, int(seconds / DUCK_FRAME_SECONDS) + 1):
+            time.sleep(DUCK_FRAME_SECONDS)
+            draw(step)
+    except KeyboardInterrupt:  # Ctrl+C just skips the animation
+        pass
+    finally:
+        draw(0)
+
+
 def menu_rows(items: list[tuple[str, str, str]], label_width: int, width: int) -> list[str]:
     columns_fit = all(label_width + len(description) <= width for _, description, _ in items)
     if columns_fit:
@@ -314,7 +375,7 @@ def examples_text() -> str:
 def help_text() -> str:
     help_by_command = dict(COMMANDS)
     cards = [
-        card("Help | Things you can type", ["A fictional question for your current role", "1 to 4: Pick an example"]),
+        card("Help | Things you can type", ["A fictional question for your current role", f"1 to {len(EXAMPLES)}: Pick an example"]),
         card("Requests and answers",
              [f"/{name}: {help_by_command[name]}" for name in ("examples", "compare", "role", "history", "status")]),
         card("About and controls", [f"/{name}: {help_by_command[name]}" for name in ("about", "clear", "help", "quit")]),
@@ -337,6 +398,17 @@ def result_heading(request: str, *, compared: bool, practice: bool, from_history
     return "\n".join(lines)
 
 
+def _wrap_item(text: str, width: int) -> str:
+    """Wrap one card line. A sub-item like "  - text" or "  1. text" gets a hanging indent."""
+    stripped = text.lstrip(" ")
+    lead = len(text) - len(stripped)
+    if lead and " " in stripped and width > lead + 12:
+        marker = stripped.split(" ", 1)[0]
+        return fill(stripped, width=width, initial_indent=" " * lead,
+                    subsequent_indent=" " * (lead + len(marker) + 1), break_on_hyphens=False)
+    return wrap_text(text, width)
+
+
 def card(title: str, body: list[str], *, subtitle: tuple[str, str] | None = None, padding: int = 2) -> str:
     width = min(terminal_width(), 84)
     content = [(title, ("pink", "bold"))]
@@ -355,9 +427,11 @@ def card(title: str, body: list[str], *, subtitle: tuple[str, str] | None = None
     lines = [paint(top_left + border + top_right, "rose")]
     rail = paint(side, "rose")
     for text, styles in content:
-        for index, line in enumerate(wrap_text(text.expandtabs(4), inner).split("\n")):
+        for index, line in enumerate(_wrap_item(text.expandtabs(4), inner).split("\n")):
             styled = paint(line, *styles)
-            if not styles and index == 0 and ": " in line:
+            if not styles and index == 0 and line.endswith(":") and not line.startswith(" "):
+                styled = paint(line, "pink", "bold")  # section heading, like "Lesson outline (45 min):"
+            elif not styles and index == 0 and ": " in line:
                 label, _, detail = line.partition(": ")
                 styled = paint(label + ":", "blush", "bold") + " " + detail
             lines.append(rail + " " * padding + styled + " " * (inner - len(line) + padding) + rail)
@@ -368,7 +442,8 @@ def card(title: str, body: list[str], *, subtitle: tuple[str, str] | None = None
 def plan_panel(title: str, focus: str, steps: list[str], *, compared: bool = False) -> str:
     body = []
     for index, step in enumerate(steps):
-        if not compared and index and step and steps[index - 1]:
+        # A blank line before each new section; sub-items (indented lines) stay with their heading.
+        if not compared and index and step and steps[index - 1] and not step.startswith(" "):
             body.append("")
         body.append(step)
     return card(title, body, subtitle=(focus, "blush"))
@@ -407,6 +482,47 @@ ABOUT = (
 
 def about_text() -> str:
     return card(f"About {APP_NAME}", ABOUT.splitlines())
+
+
+def boxed_input(label: str, hint: str) -> str:
+    """Read one line inside a drawn input box, like modern AI command-line tools.
+
+    The box is drawn first, the cursor is moved inside it, and after Enter the box is
+    replaced by a one-line echo of what was typed. Without colour or a real terminal
+    (pipes, tests, NO_COLOR) it falls back to a plain one-line prompt.
+    """
+    columns = terminal_width()
+    if not (ENABLED and _stream_is_tty(sys.stdin) and columns >= 30):
+        return input(paint_prompt(label, "pink", "bold") + paint_prompt(" > ", "blush"))
+
+    h, v, tl, tr, bl, br, dot = terminal_glyphs("─│╭╮╰╯·", "-|++++|")
+    width = min(columns - 1, 100)  # stay off the last column so nothing auto-wraps
+    inner = width - 2
+    hint = hint.replace("|", dot)
+    out = sys.stdout
+    out.write(paint(" " + label[:width - 1], "pink", "bold") + "\n")
+    out.write(paint(tl + h * inner + tr, "rose") + "\n")
+    out.write(paint(v, "rose") + " " * inner + paint(v, "rose") + "\n")
+    out.write(paint(bl + h * inner + br, "rose") + "\n")
+    out.write(paint("  " + hint[:width - 2], "gray") + "\n")
+    out.write("\033[3A\r")  # back up into the middle row of the box
+    out.flush()
+
+    prompt = paint_prompt(v, "rose") + paint_prompt(" > ", "pink", "bold")
+    try:
+        line = input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        out.write("\r\033[3B\n")  # step below the box before the caller prints anything
+        out.flush()
+        raise
+
+    # Enter leaves the cursor on the row after the typed text, which may have wrapped.
+    rows_used = (len(v) + 3 + len(line)) // max(1, columns) + 1
+    out.write(f"\033[{rows_used + 2}A\r\033[J")  # back to the label row, clear the box
+    if line.strip():
+        out.write(paint(" > ", "pink", "bold") + paint(line.strip(), "bold") + "\n")
+    out.flush()
+    return line
 
 
 def setup_completion() -> bool:

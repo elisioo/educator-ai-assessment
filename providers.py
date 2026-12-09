@@ -13,6 +13,8 @@ from typing import Any, Protocol
 from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+from mock_answers import MOCK_GUIDANCE, MOCK_INTENTS
+
 MAX_OUTPUT_TOKENS = 400
 TIMEOUT_SECONDS = 20
 MAX_RESPONSE_BYTES = 1_000_000
@@ -83,18 +85,6 @@ class MockProvider:
         )
 
 
-# Mock topic detection: plain keyword matching, first match wins. It is a
-# deterministic demo aid, not semantic understanding.
-MOCK_INTENTS = (
-    ("fractions", "fractions lesson planning", ("fractions", "fraction")),
-    ("lesson", "lesson planning", ("lesson", "lessons", "unit", "activity", "activities", "classroom", "homework", "quiz")),
-    ("communication", "a message to families or staff", ("email", "letter", "newsletter", "parent", "parents",
-                                                     "family", "families", "announcement", "message")),
-    ("training", "staff training", ("training", "workshop", "professional development", "pd", "coaching", "onboarding")),
-    ("budget", "budget and resources", ("budget", "funding", "grant", "cost", "costs", "spending", "resources")),
-)
-
-
 def detect_intent(request: str) -> tuple[str, str, str | None]:
     """Return (intent, label, matched keyword). Falls back to a general template."""
     words = f" {' '.join(re.findall(r'[a-z]+', request.lower()))} "
@@ -103,112 +93,6 @@ def detect_intent(request: str) -> tuple[str, str, str | None]:
             if f" {keyword} " in words:
                 return intent, label, keyword
     return "general", "general planning", None
-
-
-MOCK_GUIDANCE = {
-    "fractions": {
-        "teacher": (
-            "Lesson outline: use equal paper strips to show why 1/2 and 2/4 match.\n"
-            "Student practice: pairs build 3/4 and 6/8 and explain why they match.\n"
-            "Learning check: ask students to draw 1/3 and 2/6 on equal-size bars."
-        ),
-        "principal": (
-            "Two-week pilot: share the lesson with one grade-level team.\n"
-            "Staff support: give teachers fraction strips and plan one exit ticket.\n"
-            "School-level check: compare exit-ticket results across pilot classrooms."
-        ),
-        "superintendent": (
-            "District strategy: have the math curriculum lead review the pilot lesson.\n"
-            "Access to resources: check materials and planning time by school.\n"
-            "Before expanding: review overall results and resource gaps."
-        ),
-    },
-    "general": {
-        "teacher": (
-            "Classroom approach: define one learning objective, model an example, and give a short activity.\n"
-            "Differentiation: offer sentence starters and an optional extension.\n"
-            "Learning check: use a brief exit ticket and adjust the next lesson."
-        ),
-        "principal": (
-            "School implementation: agree on a shared goal and pilot the approach with one staff team.\n"
-            "Staff support: assign an owner, provide planning time, and collect teacher feedback.\n"
-            "School-level measure: review an appropriate aggregate measure before expanding."
-        ),
-        "superintendent": (
-            "District strategy: align the initiative with an approved district priority.\n"
-            "Equity and resources: compare access across schools using approved aggregate information.\n"
-            "Governance: set an owner, a budget boundary, and a review point before a wider rollout."
-        ),
-    },
-    "lesson": {
-        "teacher": (
-            "Lesson outline: state one objective, model it, then move to guided and independent practice.\n"
-            "Differentiation: provide a worked example, sentence starters, and an extension task.\n"
-            "Learning check: finish with a 3-question exit ticket and regroup for the next lesson."
-        ),
-        "principal": (
-            "School implementation: share the lesson structure with one grade-level team first.\n"
-            "Staff support: schedule a short planning block and a peer observation.\n"
-            "School-level measure: review aggregate exit-ticket trends, not individual student records."
-        ),
-        "superintendent": (
-            "District strategy: confirm the lesson approach fits the approved curriculum framework.\n"
-            "Equity and resources: check that every school has the materials and planning time it needs.\n"
-            "Governance: name a curriculum owner and a review date before scaling."
-        ),
-    },
-    "communication": {
-        "teacher": (
-            "Message draft: open with the purpose, give two practical details, and end with one clear next step.\n"
-            "Tone: plain language, short sentences, and no student-identifying details.\n"
-            "Follow-up: offer a contact window and keep a copy of what was sent."
-        ),
-        "principal": (
-            "School message: state what is changing, why, and when, in under 150 words.\n"
-            "Staff support: brief staff first so they can answer family questions consistently.\n"
-            "School-level check: track the questions received and update a short FAQ."
-        ),
-        "superintendent": (
-            "District message: align the wording with approved district communications guidance.\n"
-            "Equity and access: plan translations and accessible formats for all families.\n"
-            "Governance: route the final text through the communications owner before release."
-        ),
-    },
-    "training": {
-        "teacher": (
-            "Session focus: pick one strategy you can try in class the next day.\n"
-            "Practice: rehearse it with a colleague using a fictional scenario.\n"
-            "Reflection: note one adjustment and share the result at the next team meeting."
-        ),
-        "principal": (
-            "School implementation: run a 45-minute session with a model, practice, and planning time.\n"
-            "Staff support: pair staff for follow-up coaching and protect time for it.\n"
-            "School-level measure: collect short anonymous feedback and hold a 4-week check-in."
-        ),
-        "superintendent": (
-            "District strategy: tie the training to one approved district priority.\n"
-            "Equity and resources: make sure every school can release staff, with cover or schedule time.\n"
-            "Governance: set an owner, a calendar, and aggregate measures for completion and impact."
-        ),
-    },
-    "budget": {
-        "teacher": (
-            "Classroom needs: list the materials required and the lowest-cost option for each.\n"
-            "Prioritize: separate must-have items from nice-to-have ones.\n"
-            "Evidence: describe how you will know the purchase helped students learn."
-        ),
-        "principal": (
-            "School plan: rank requests against the school improvement goals.\n"
-            "Staff input: ask each team for one priority with a cost estimate.\n"
-            "Accountability: report spending and outcomes at the next review point."
-        ),
-        "superintendent": (
-            "District strategy: link the spending to approved priorities and allowable funding sources.\n"
-            "Equity and resources: compare per-school allocations using approved aggregate information.\n"
-            "Governance: confirm finance review, a budget ceiling, and a mid-year check."
-        ),
-    },
-}
 
 
 class NoRedirect(HTTPRedirectHandler):

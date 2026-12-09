@@ -4,7 +4,37 @@
 
 An educator-planning demo for an EdTech technical assessment. Ask one fictional question and see what a teacher, principal, and superintendent would each need to decide.
 
-**Loom walkthrough:** Recording pending.
+**Loom walkthrough (3 parts, watch in order):**
+
+1. [Part 1](https://www.loom.com/share/597ac29cd5454ae1841aa84f73810781)
+2. [Part 2](https://www.loom.com/share/81047acdc2b5470cb14321feee3bc54f)
+3. [Part 3](https://www.loom.com/share/f992d9daca8d4317a851de0e1ffcb292)
+
+> **Note:** The walkthrough is split into three videos because Loom's free plan stops each recording at 5 minutes. Together they cover the full walkthrough.
+
+## Screenshots
+
+**1. Welcome screen.** Pick a role in the input box.
+
+![Welcome screen with the Educ'k logo, the duck, and the role menu](docs/screenshots/1-welcome.png)
+
+**2. Example requests.** Type a number to try one, or write your own fictional question.
+
+![Teacher role selected, with six example requests](docs/screenshots/2-examples.png)
+
+**3. A full teacher plan.** Learning goal, timed lesson outline, materials, extra help and challenge, a quick quiz with answers, and a discussion prompt.
+
+![Teacher's full fractions plan](docs/screenshots/3-teacher-plan.png)
+
+**4. Compare roles.** /compare shows a short version of the same request for the teacher, principal, and superintendent.
+
+![Compare view with teacher, principal, and superintendent plans](docs/screenshots/4-compare-roles.png)
+
+![Compare view continued, ending with the success line and next options](docs/screenshots/5-compare-roles-continued.png)
+
+**5. Request status.** /status shows whether each request worked, how many tries it took, and its reference ID. The teacher's answer was reused from earlier in the session, so it made 0 provider calls.
+
+![Request status cards for all three roles](docs/screenshots/6-request-status.png)
 
 ## Try the prototype
 
@@ -19,6 +49,8 @@ You’ll need **Python 3.10 or newer**. The demo runs offline in **Practice mode
 | Teacher | Teach equivalent fractions and check what students learned. |
 | Principal | Run a grade-level pilot and review results across classrooms. |
 | Superintendent | Review curriculum fit and resources before expanding the pilot. |
+
+Each answer is a full plan you could use right away. A teacher gets a learning goal, a timed lesson outline, materials, extra help and challenge, and a quiz with answers. Practice mode covers fractions, general lessons, family messages, staff training, budgets, quizzes and grading, classroom behavior, reading and writing, science, and student well-being. `/compare` shows a short version of each plan so all three roles fit on screen.
 
 ### While you’re in the app
 

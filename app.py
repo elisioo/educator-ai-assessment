@@ -225,6 +225,8 @@ def print_outcome(outcome: dict, *, compared: bool = False) -> None:
             if topic:
                 focus += "\n" + topic
         steps = [line for line in steps if line and not line.startswith(ANSWER_NOTES)]
+        if compared:  # side by side, show each role's headline points; the full plan is one /history away
+            steps = [line for line in steps if not line.startswith(" ") and not line.endswith(":")]
     print(ui.plan_panel(f"{role}'s plan", focus, steps, compared=compared))
     if not compared:
         status = "[RECOVERED]" if event["attempts"] > 1 else "[SUCCESS]"
@@ -272,7 +274,7 @@ def process(args: argparse.Namespace, roles: tuple[str, ...], request: str,
 def ask_role(*, show_hint: bool = False) -> str:
     print(ui.role_menu(show_hint=show_hint))
     while True:
-        role = normalize_role(input(ui.paint_prompt("Pick 1, 2 or 3", "pink") + ": "))
+        role = normalize_role(ui.boxed_input("Pick 1, 2 or 3", "Or type teacher, principal or superintendent"))
         if role:
             print(ui.paint(ui.wrap_text(f"Perspective set to {role}."), "blush"))
             print()
@@ -351,7 +353,7 @@ BARE_COMMANDS = set(ui.COMMAND_WORDS) | {"exit", "q", "menu"}
 def session(args: argparse.Namespace) -> int:
     """Interactive prompt: plain text is a question, single command words control the session."""
     ui.setup_completion()
-    print(ui.banner(args.provider))
+    ui.show_banner(args.provider)
     compare, last_code = args.compare, 0
     last_request: str | None = None
     last_outcomes: list = []
@@ -389,9 +391,8 @@ def session(args: argparse.Namespace) -> int:
             prompt_text = f"Request ({label})"
             if len(prompt_text) + 3 > ui.terminal_width():
                 prompt_text = label
-            prompt = ui.paint_prompt(prompt_text, "pink", "bold") + ui.paint_prompt(" > ", "blush")
             try:
-                line = input(prompt).strip()
+                line = ui.boxed_input(prompt_text, "Enter to send | / for commands | /quit to leave").strip()
             except EOFError:
                 print()
                 return leave(last_code)
@@ -464,7 +465,7 @@ def session(args: argparse.Namespace) -> int:
             elif command == "clear":
                 if ui.ENABLED:
                     print("\033[2J\033[H", end="")
-                print(ui.banner(args.provider))
+                ui.show_banner(args.provider)
             else:
                 warn(f"I don't know the command {command}. Type help to see what you can do.")
     except KeyboardInterrupt:

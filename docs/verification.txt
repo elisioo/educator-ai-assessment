@@ -19,6 +19,7 @@ test_compare_shows_all_roles_and_logs_each (test_app.CLITests.test_compare_shows
 test_compare_with_role_is_rejected (test_app.CLITests.test_compare_with_role_is_rejected) ... ok
 test_empty_request (test_app.CLITests.test_empty_request) ... ok
 test_footer_reports_attempts (test_app.CLITests.test_footer_reports_attempts) ... ok
+test_full_plan_shows_details_and_compare_shows_headlines (test_app.CLITests.test_full_plan_shows_details_and_compare_shows_headlines) ... ok
 test_help_shows_examples (test_app.CLITests.test_help_shows_examples) ... ok
 test_history_lists_requests_in_order (test_app.CLITests.test_history_lists_requests_in_order) ... ok
 test_history_reopens_a_comparison_without_creating_requests (test_app.CLITests.test_history_reopens_a_comparison_without_creating_requests) ... ok
@@ -84,6 +85,6 @@ test_no_color_settings_disable_colour (test_app.UITests.test_no_color_settings_d
 test_paint_only_when_enabled (test_app.UITests.test_paint_only_when_enabled) ... ok
 
 ----------------------------------------------------------------------
-Ran 81 tests in 2.817s
+Ran 82 tests in 2.762s
 
 OK

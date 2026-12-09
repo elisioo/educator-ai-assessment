@@ -29,20 +29,30 @@ class CLITests(unittest.TestCase):
         return result, out.getvalue(), err.getvalue()
 
     def test_three_roles_have_distinct_output(self):
-        expected = {"teacher": "Classroom approach", "principal": "School implementation", "superintendent": "District strategy"}
+        expected = {"teacher": "Hook (5 min)", "principal": "Rollout plan", "superintendent": "Board update"}
         for role, text in expected.items():
             with self.subTest(role=role):
-                code, out, err = self.run_cli("--role", role, "--request", "Plan a fictional reading initiative")
+                code, out, err = self.run_cli("--role", role, "--request", "Plan a fictional spirit week")
                 self.assertEqual(code, 0)
                 self.assertIn(text, out)
                 self.assertIn("Practice mode", out)
                 self.assertEqual(err, "")
 
+    def test_full_plan_shows_details_and_compare_shows_headlines(self):
+        code, out, _ = self.run_cli("--role", "teacher", "--request", "Plan a fictional fractions lesson")
+        self.assertEqual(code, 0)
+        for detail in ("Lesson outline", "Warm-up (5 min)", "Quick quiz", "(Answer: 6)"):
+            self.assertIn(detail, out)
+        code, out, _ = self.run_cli("--compare", "--request", "Plan a fictional fractions lesson")
+        self.assertEqual(code, 0)
+        self.assertIn("Learning goal", out)
+        self.assertNotIn("Warm-up (5 min)", out)
+
     def test_interactive_role_and_request(self):
         with patch("builtins.input", side_effect=["principal", "Plan a fictional staff workshop", "/quit"]):
             code, out, _ = self.run_cli()
         self.assertEqual(code, 0)
-        self.assertIn("School implementation", out)
+        self.assertIn("Session plan (45 min)", out)
 
     def test_invalid_interactive_role_reprompts(self):
         with patch("builtins.input", side_effect=["administrator", "teacher", "Plan a fictional lesson", "/quit"]):
@@ -71,7 +81,7 @@ class CLITests(unittest.TestCase):
         self.assertEqual(out.count("Teacher's plan"), 2)
         self.assertEqual(out.count("Principal's plan"), 1)
         self.assertEqual(out.count("Superintendent's plan"), 2)
-        self.assertIn("District message", out)
+        self.assertIn("Dear families and staff", out)
         self.assertEqual(len(self.log.read_text().splitlines()), 5)
 
     def test_session_end_of_input_at_menu_keeps_result(self):
@@ -237,7 +247,7 @@ class CLITests(unittest.TestCase):
         self.assertIn("Perspective set to principal.", out)
         self.assertIn("Using example: Plan a lesson on fractions for my class", out)
         self.assertIn("Principal's plan", out)
-        self.assertIn("Two-week pilot: share the lesson", out)
+        self.assertIn("Two-week pilot:", out)
 
     def test_command_words_alone_but_questions_still_work(self):
         _, out, _ = self.session("teacher", "help", "help me plan a fictional lesson", "role principal",
@@ -277,8 +287,8 @@ class CLITests(unittest.TestCase):
         borders = [line for line in comparison.splitlines() if line.startswith("+-") and line.endswith("-+")]
         self.assertEqual(len(borders), 6)
         self.assertIn("1/2 and 2/4", out)
-        self.assertIn("one grade-level team", out)
-        self.assertIn("math curriculum lead", out)
+        self.assertIn("equal-fractions lesson", out)
+        self.assertIn("Board update", out)
         self.assertIn("See request details", out)
         for line in self.log.read_text().splitlines():
             self.assertIn(json.loads(line)["request_id"], out)
@@ -397,7 +407,7 @@ class CLITests(unittest.TestCase):
         raw = self.log.read_text()
         event = json.loads(raw)
         self.assertNotIn(marker, raw)
-        self.assertNotIn("Classroom approach", raw)
+        self.assertNotIn("Learning goal", raw)
         self.assertEqual(event["status"], "success")
         self.assertEqual(event["input_tokens"], 0)
         self.assertEqual(event["attempts"], 1)
@@ -414,7 +424,7 @@ class CLITests(unittest.TestCase):
     def test_simulated_transient_error_recovers(self):
         code, out, err = self.run_cli("--role", "principal", "--request", "Fictional example", "--simulate", "rate-limit-once")
         self.assertEqual(code, 0)
-        self.assertIn("School implementation", out)
+        self.assertIn("Rollout plan", out)
         self.assertEqual(err, "")
         self.assertEqual(json.loads(self.log.read_text())["attempts"], 2)
 
@@ -536,7 +546,13 @@ class MockTopicTests(unittest.TestCase):
             "Draft a fictional email to parents": "communication",
             "Design professional development for staff": "training",
             "Plan the fictional grant budget": "budget",
-            "Plan a fictional reading initiative": "general",
+            "Plan a fictional reading initiative": "reading",
+            "Create a quiz on the water cycle with answers": "assessment",
+            "Help my class settle down after lunch": "behavior",
+            "Plan a fictional science experiment": "science",
+            "Ideas to support student well-being": "wellbeing",
+            "Decide how to spend a small classroom budget": "budget",
+            "Plan a fictional spirit week": "general",
         }
         for request, intent in cases.items():
             with self.subTest(request=request):
