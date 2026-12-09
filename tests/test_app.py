@@ -86,12 +86,13 @@ class CLITests(unittest.TestCase):
 
     def test_banner_and_help(self):
         with patch.dict("os.environ", {"COLUMNS": "80"}):
-            code, out, _ = self.session("teacher", "/help", "/quit")
+            code, out, _ = self.session("teacher", "/role", "principal", "/help", "/quit")
         self.assertEqual(code, 0)
         self.assertIn("###### #####  ##  ##  ##### ## ##  ##", out)
         self.assertIn("Educ'k", out)
         self.assertIn('"Education powered by knowledge"', out)
         self.assertIn("I'm Smart Duck.", out)
+        self.assertEqual(out.count("First time? Choose Teacher, then type 1 to try the fractions lesson."), 1)
         self.assertIn("####o##>>>", out)
         self.assertEqual(out.count("(o>"), 2)
         self.assertIn("practice mode", out)

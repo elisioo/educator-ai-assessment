@@ -287,12 +287,15 @@ def menu_rows(items: list[tuple[str, str, str]], label_width: int, width: int) -
     ]
 
 
-def role_menu() -> str:
+def role_menu(*, show_hint: bool = False) -> str:
     width = terminal_width()
     lines = [paint(wrap_text("Who are you today?", width), "pink", "bold")]
     items = [(f"  {number}  {title}", description, color)
              for number, (title, description, color) in enumerate(ROLE_MENU, 1)]
     lines += menu_rows(items, 21, width)
+    if show_hint:
+        hint = "First time? Choose Teacher, then type 1 to try the fractions lesson."
+        lines += ["", paint(wrap_text(hint, width), "blush")]
     return "\n".join(lines)
 
 

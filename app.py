@@ -269,8 +269,8 @@ def process(args: argparse.Namespace, roles: tuple[str, ...], request: str,
     return 130 if 130 in codes else next((code for code in codes if code), 0)
 
 
-def ask_role() -> str:
-    print(ui.role_menu())
+def ask_role(*, show_hint: bool = False) -> str:
+    print(ui.role_menu(show_hint=show_hint))
     while True:
         role = normalize_role(input(ui.paint_prompt("Pick 1, 2 or 3", "pink") + ": "))
         if role:
@@ -377,7 +377,7 @@ def session(args: argparse.Namespace) -> int:
         return code
 
     try:
-        role = args.role or (None if compare else ask_role())
+        role = args.role or (None if compare else ask_role(show_hint=True))
     except (EOFError, KeyboardInterrupt):
         warn("\nInput cancelled.")
         return 130
