@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.logs/
+/github-submission/
+*.log
+.DS_Store
+Thumbs.db
